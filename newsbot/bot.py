@@ -8,28 +8,41 @@ import aiohttp
 import discord
 from discord import app_commands
 
-from .config import Config
+from . import feeds
+from .config import TOPICS, Config
+from .feeds.embed import build_news_embed
+from .feeds.fetcher import USER_AGENT
 from .digest import service as digest_service
 from .preferences import commands as preference_commands
-from .news import USER_AGENT, Article, get_headlines
 
 log = logging.getLogger(__name__)
 
 REGION_LABELS = {"vietnam": "Vietnam", "world": "World", "all": "Vietnam + World"}
+TOPIC_LABELS = {
+    "general": "General",
+    "tech": "Tech",
+    "ai": "AI",
+    "business": "Business",
+    "finance": "Finance",
+    "economy": "Economy",
+    "jobs": "Job market",
+    "education": "Education",
+    "trending": "Trending",
+}
+assert set(TOPIC_LABELS) == set(TOPICS)
 
 
-def build_embed(articles: list[Article], region: str) -> discord.Embed:
-    embed = discord.Embed(
-        title=f"Latest news: {REGION_LABELS[region]}",
-        colour=discord.Colour.dark_red() if region == "vietnam" else discord.Colour.blurple(),
-    )
-    for article in articles:
-        when = f" · <t:{int(article.published.timestamp())}:R>" if article.published else ""
-        value = f"[{article.source}]({article.link}){when}"
-        if article.summary:
-            value = f"{article.summary}\n{value}"
-        embed.add_field(name=article.title[:256], value=value[:1024], inline=False)
-    return embed
+def news_title(region: str, topic: str | None) -> str:
+    label = REGION_LABELS[region]
+    return f"Latest news: {label}" + (f" · {TOPIC_LABELS[topic]}" if topic else "")
+
+
+def source_ids_for(region: str) -> list[str]:
+    if region == "vietnam":
+        return list(feeds.VIETNAM_SOURCES)
+    if region == "world":
+        return list(feeds.WORLD_SOURCES)
+    return list(feeds.SOURCES)
 
 
 class NewsBot(discord.Client):
@@ -38,6 +51,7 @@ class NewsBot(discord.Client):
         self.config = config
         self.tree = app_commands.CommandTree(self)
         self.http_session: aiohttp.ClientSession | None = None
+        feeds.set_sources(feeds.sources_from_feeds(config.feeds))
         self._register_commands()
 
     def _register_commands(self) -> None:
@@ -47,28 +61,37 @@ class NewsBot(discord.Client):
         @app_commands.describe(
             region="Vietnam, world, or both",
             count="How many headlines (1-10)",
+            topic="Only one topic (default: all topics)",
         )
         @app_commands.choices(
-            region=[app_commands.Choice(name=label, value=key) for key, label in REGION_LABELS.items()]
+            region=[app_commands.Choice(name=label, value=key) for key, label in REGION_LABELS.items()],
+            topic=[app_commands.Choice(name=label, value=key) for key, label in TOPIC_LABELS.items()],
         )
         async def news(
             interaction: discord.Interaction,
             region: app_commands.Choice[str] | None = None,
             count: app_commands.Range[int, 1, 10] | None = None,
+            topic: app_commands.Choice[str] | None = None,
         ) -> None:
             chosen = region.value if region else cfg.default_region
             await interaction.response.defer(thinking=True)
-            articles = await get_headlines(
-                cfg.feeds,
-                chosen,
-                count or cfg.default_count,
-                timeout=cfg.fetch_timeout,
-                session=self.http_session,
+            ids = source_ids_for(chosen)
+            articles = (
+                await feeds.fetch_articles(
+                    ids,
+                    limit=count or cfg.default_count,
+                    timeout=cfg.fetch_timeout,
+                    session=self.http_session,
+                    topics=[topic.value] if topic else None,
+                    balance=chosen == "all",
+                )
+                if ids
+                else []
             )
             if not articles:
                 await interaction.followup.send("Couldn't fetch any headlines right now. Try again in a bit.")
                 return
-            await interaction.followup.send(embed=build_embed(articles, chosen))
+            await interaction.followup.send(embed=build_news_embed(articles, title=news_title(chosen, topic.value if topic else None)))
 
     async def setup_hook(self) -> None:
         self.http_session = aiohttp.ClientSession(headers={"User-Agent": USER_AGENT})

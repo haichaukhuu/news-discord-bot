@@ -2,36 +2,312 @@
 
 [news]
 # How many headlines /news shows when no count is given (max 10).
-default_count = 5
+default_count = 6
 # Region used when /news is called without one: "vietnam", "world" or "all".
+# "all" alternates Vietnam and world headlines (50/50).
 default_region = "all"
 # Seconds to wait for each feed before giving up on it.
 fetch_timeout = 10
 
-# Each [[feeds]] entry is an RSS/Atom feed. region must be "vietnam" or "world".
-# These sources are a starting guess: edit, add or remove to match your taste.
+# Each [[feeds]] entry is one RSS/Atom feed.
+#   id        source id used by commands and preferences (default: from name).
+#             Entries with the same id are one source with several feeds.
+#   name      shown next to every headline
+#   region    "vietnam" or "world"
+#   language  "vi" or "en" (default: vi for vietnam, en for world)
+#   topic     general, tech, ai, business, finance, economy, jobs, education
+#             or trending (popular stories on any subject) (default general)
+#   kind      "news" or "social" (default news)
+#   aggregator  true for Google News searches: the real publisher is shown,
+#               e.g. "CafeF (via Google News)"
+#   title_suffix  text to strip from headline ends (" - Reuters")
+# The same story from several feeds (same link or same headline) is shown once.
+# Reddit and Hacker News are free, no key needed. Reddit sometimes rate-limits
+# bots; when it does, those feeds are skipped for that run.
 
+
+# --- Vietnam: VnExpress
 [[feeds]]
+id = "vnexpress"
 name = "VnExpress"
 url = "https://vnexpress.net/rss/tin-moi-nhat.rss"
 region = "vietnam"
 
 [[feeds]]
-name = "VnExpress International"
-url = "https://e.vnexpress.net/rss/news.rss"
+id = "vnexpress"
+name = "VnExpress"
+url = "https://vnexpress.net/rss/kinh-doanh.rss"
 region = "vietnam"
+topic = "business"
 
 [[feeds]]
+id = "vnexpress"
+name = "VnExpress"
+url = "https://vnexpress.net/rss/khoa-hoc-cong-nghe.rss"
+region = "vietnam"
+topic = "tech"
+
+[[feeds]]
+id = "vnexpress"
+name = "VnExpress"
+url = "https://vnexpress.net/rss/giao-duc.rss"
+region = "vietnam"
+topic = "education"
+
+
+# --- Vietnam: Tuổi Trẻ (section URLs after the first are a guess, unverified)
+[[feeds]]
+id = "tuoitre"
 name = "Tuổi Trẻ"
 url = "https://tuoitre.vn/rss/tin-moi-nhat.rss"
 region = "vietnam"
 
 [[feeds]]
-name = "BBC World"
+id = "tuoitre"
+name = "Tuổi Trẻ"
+url = "https://tuoitre.vn/rss/kinh-doanh.rss"
+region = "vietnam"
+topic = "business"
+
+[[feeds]]
+id = "tuoitre"
+name = "Tuổi Trẻ"
+url = "https://tuoitre.vn/rss/nhip-song-so.rss"
+region = "vietnam"
+topic = "tech"
+
+[[feeds]]
+id = "tuoitre"
+name = "Tuổi Trẻ"
+url = "https://tuoitre.vn/rss/giao-duc.rss"
+region = "vietnam"
+topic = "education"
+
+
+# --- Vietnam: VietNamNet (both URLs are a guess, unverified)
+[[feeds]]
+id = "vietnamnet"
+name = "VietNamNet"
+url = "https://vietnamnet.vn/rss/tin-moi-nhat.rss"
+region = "vietnam"
+
+[[feeds]]
+id = "vietnamnet"
+name = "VietNamNet"
+url = "https://vietnamnet.vn/rss/kinh-doanh.rss"
+region = "vietnam"
+topic = "business"
+
+
+# --- Vietnam: topic searches across Vietnamese outlets. Each headline shows its real publisher.
+[[feeds]]
+id = "vn-topics"
+name = "Google News"
+url = "https://news.google.com/rss/search?q=%22ch%E1%BB%A9ng+kho%C3%A1n%22+OR+%22l%C3%A3i+su%E1%BA%A5t%22+OR+%22t%E1%BB%B7+gi%C3%A1%22+OR+%22gi%C3%A1+v%C3%A0ng%22+when%3A1d&hl=vi&gl=VN&ceid=VN:vi"
+region = "vietnam"
+topic = "finance"
+aggregator = true
+
+[[feeds]]
+id = "vn-topics"
+name = "Google News"
+url = "https://news.google.com/rss/search?q=%22kinh+t%E1%BA%BF+v%C4%A9+m%C3%B4%22+OR+%22l%E1%BA%A1m+ph%C3%A1t%22+OR+GDP+OR+%22xu%E1%BA%A5t+kh%E1%BA%A9u%22+when%3A1d&hl=vi&gl=VN&ceid=VN:vi"
+region = "vietnam"
+topic = "economy"
+aggregator = true
+
+[[feeds]]
+id = "vn-topics"
+name = "Google News"
+url = "https://news.google.com/rss/search?q=%22th%E1%BB%8B+tr%C6%B0%E1%BB%9Dng+lao+%C4%91%E1%BB%99ng%22+OR+%22vi%E1%BB%87c+l%C3%A0m%22+OR+%22tuy%E1%BB%83n+d%E1%BB%A5ng%22+when%3A2d&hl=vi&gl=VN&ceid=VN:vi"
+region = "vietnam"
+topic = "jobs"
+aggregator = true
+
+[[feeds]]
+id = "vn-topics"
+name = "Google News"
+url = "https://news.google.com/rss/search?q=%22tr%C3%AD+tu%E1%BB%87+nh%C3%A2n+t%E1%BA%A1o%22+OR+AI+when%3A1d&hl=vi&gl=VN&ceid=VN:vi"
+region = "vietnam"
+topic = "ai"
+aggregator = true
+
+
+# Google News "Top stories" for Vietnam: what's popular right now, any subject.
+[[feeds]]
+id = "vn-topics"
+name = "Google News"
+url = "https://news.google.com/rss?hl=vi&gl=VN&ceid=VN:vi"
+region = "vietnam"
+topic = "trending"
+aggregator = true
+
+# --- Vietnam: social
+[[feeds]]
+id = "reddit-vietnam"
+name = "Reddit r/VietNam"
+url = "https://www.reddit.com/r/VietNam/top/.rss?t=day"
+region = "vietnam"
+language = "en"
+kind = "social"
+
+
+# --- World: Reuters (no public RSS since 2020; Google News feeds scoped to reuters.com sections)
+[[feeds]]
+id = "reuters"
+name = "Reuters"
+url = "https://news.google.com/rss/search?q=when:24h+site:reuters.com/world&hl=en-US&gl=US&ceid=US:en"
+region = "world"
+title_suffix = " - Reuters"
+
+[[feeds]]
+id = "reuters"
+name = "Reuters"
+url = "https://news.google.com/rss/search?q=when:24h+site:reuters.com/business&hl=en-US&gl=US&ceid=US:en"
+region = "world"
+topic = "business"
+title_suffix = " - Reuters"
+
+[[feeds]]
+id = "reuters"
+name = "Reuters"
+url = "https://news.google.com/rss/search?q=when:24h+site:reuters.com/markets&hl=en-US&gl=US&ceid=US:en"
+region = "world"
+topic = "finance"
+title_suffix = " - Reuters"
+
+[[feeds]]
+id = "reuters"
+name = "Reuters"
+url = "https://news.google.com/rss/search?q=when:24h+site:reuters.com/technology&hl=en-US&gl=US&ceid=US:en"
+region = "world"
+topic = "tech"
+title_suffix = " - Reuters"
+
+
+# --- World: BBC
+[[feeds]]
+id = "bbc"
+name = "BBC News"
 url = "https://feeds.bbci.co.uk/news/world/rss.xml"
 region = "world"
 
 [[feeds]]
-name = "The Guardian World"
-url = "https://www.theguardian.com/world/rss"
+id = "bbc"
+name = "BBC News"
+url = "https://feeds.bbci.co.uk/news/business/rss.xml"
 region = "world"
+topic = "business"
+
+[[feeds]]
+id = "bbc"
+name = "BBC News"
+url = "https://feeds.bbci.co.uk/news/technology/rss.xml"
+region = "world"
+topic = "tech"
+
+
+# --- World: AP (apnews.com RSS stopped in 2024; Google News for top stories, AP's Flipboard feeds for sections)
+[[feeds]]
+id = "ap"
+name = "AP News"
+url = "https://news.google.com/rss/search?q=when:24h+site:apnews.com&hl=en-US&gl=US&ceid=US:en"
+region = "world"
+title_suffix = " - AP News"
+
+[[feeds]]
+id = "ap"
+name = "AP News"
+url = "https://flipboard.com/@associatedpress/business-and-finance-pbj3bpclz.rss"
+region = "world"
+topic = "business"
+
+[[feeds]]
+id = "ap"
+name = "AP News"
+url = "https://flipboard.com/@associatedpress/technology-uvt65hdqz.rss"
+region = "world"
+topic = "tech"
+
+
+# --- World: topic searches across English outlets. Each headline shows its real publisher.
+[[feeds]]
+id = "world-topics"
+name = "Google News"
+url = "https://news.google.com/rss/search?q=%22artificial+intelligence%22+OR+OpenAI+OR+Anthropic+OR+Nvidia+when%3A1d&hl=en-US&gl=US&ceid=US:en"
+region = "world"
+topic = "ai"
+aggregator = true
+
+[[feeds]]
+id = "world-topics"
+name = "Google News"
+url = "https://news.google.com/rss/search?q=%22job+market%22+OR+layoffs+OR+hiring+OR+unemployment+when%3A1d&hl=en-US&gl=US&ceid=US:en"
+region = "world"
+topic = "jobs"
+aggregator = true
+
+
+[[feeds]]
+id = "world-topics"
+name = "Google News"
+url = "https://news.google.com/rss/search?q=education+OR+universities+OR+schools+OR+students+when%3A1d&hl=en-US&gl=US&ceid=US:en"
+region = "world"
+topic = "education"
+aggregator = true
+
+# Google News "Top stories" (US edition, English): popular right now, any subject.
+[[feeds]]
+id = "world-topics"
+name = "Google News"
+url = "https://news.google.com/rss?hl=en-US&gl=US&ceid=US:en"
+region = "world"
+topic = "trending"
+aggregator = true
+
+# --- World: social
+[[feeds]]
+id = "hackernews"
+name = "Hacker News"
+url = "https://hnrss.org/frontpage?points=150"
+region = "world"
+topic = "tech"
+kind = "social"
+
+[[feeds]]
+id = "reddit-economics"
+name = "Reddit r/Economics"
+url = "https://www.reddit.com/r/Economics/top/.rss?t=day"
+region = "world"
+topic = "economy"
+kind = "social"
+
+[[feeds]]
+id = "reddit-ai"
+name = "Reddit r/artificial"
+url = "https://www.reddit.com/r/artificial/top/.rss?t=day"
+region = "world"
+topic = "ai"
+kind = "social"
+
+[[feeds]]
+id = "reddit-worldnews"
+name = "Reddit r/worldnews"
+url = "https://www.reddit.com/r/worldnews/top/.rss?t=day"
+region = "world"
+topic = "trending"
+kind = "social"
+
+# More sources you can turn on by removing the leading "#":
+# [[feeds]]
+# id = "vnexpress-intl"
+# name = "VnExpress International"
+# url = "https://e.vnexpress.net/rss/news.rss"
+# region = "vietnam"
+# language = "en"
+#
+# [[feeds]]
+# id = "guardian"
+# name = "The Guardian World"
+# url = "https://www.theguardian.com/world/rss"
+# region = "world"
