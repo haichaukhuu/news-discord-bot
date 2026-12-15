@@ -11,7 +11,7 @@ import sqlite3
 from dataclasses import dataclass, field
 from pathlib import Path
 
-from .topics import DEFAULT_TOPICS
+from .topics import DEFAULT_KEYWORDS, DEFAULT_TOPICS
 
 DEFAULT_DB_PATH = os.environ.get("DATABASE_PATH", "data/newsbot.db")
 DEFAULT_TIMEZONE = os.environ.get("DIGEST_TIMEZONE", "Asia/Ho_Chi_Minh")
@@ -60,7 +60,7 @@ class Subscription:
     vietnam_share: float = 0.5  # fraction of the digest from Vietnamese news; the rest is world news
     last_sent_date: str | None = None
     topics: list[str] = field(default_factory=lambda: list(DEFAULT_TOPICS))
-    keywords: list[str] = field(default_factory=list)
+    keywords: list[str] = field(default_factory=lambda: list(DEFAULT_KEYWORDS))
     sources: list[str] = field(default_factory=list)
 
 
@@ -85,6 +85,10 @@ class PreferenceStore:
                 "INSERT OR IGNORE INTO preference_items (user_id, kind, value) VALUES (?, 'topic', ?)",
                 [(user_id, t) for t in DEFAULT_TOPICS],
             )
+            self._conn.executemany(
+                "INSERT OR IGNORE INTO preference_items (user_id, kind, value) VALUES (?, 'keyword', ?)",
+                [(user_id, k) for k in DEFAULT_KEYWORDS],
+            )
 
     # --- subscriptions -------------------------------------------------
     def get(self, user_id: int) -> Subscription:
@@ -106,7 +110,7 @@ class PreferenceStore:
             "SELECT kind, value FROM preference_items WHERE user_id = ? ORDER BY kind, value", (user_id,)
         ).fetchall()
         if row or items:
-            sub.topics = []
+            sub.topics, sub.keywords = [], []
         for it in items:
             getattr(sub, it["kind"] + "s").append(it["value"])
         return sub

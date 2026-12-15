@@ -50,7 +50,7 @@ def test_is_due_window_and_once_per_day():
 
 
 def test_select_filters_language_source_and_age():
-    sub = Subscription(user_id=1, language="en", sources=["bbc"], topics=[])
+    sub = Subscription(user_id=1, language="en", sources=["bbc"], topics=[], keywords=[])
     arts = [
         A("Old", source_id="bbc", language="en", published=NOW - timedelta(days=2)),
         A("Vi", source_id="bbc", language="vi"),
@@ -75,7 +75,7 @@ def test_select_matches_topics_keywords_and_ranks():
 
 
 def test_no_preferences_means_latest_news():
-    sub = Subscription(user_id=1, max_articles=2, topics=[])
+    sub = Subscription(user_id=1, max_articles=2, topics=[], keywords=[])
     arts = [A(f"n{i}", published=NOW - timedelta(minutes=i)) for i in range(5)]
     assert [a.title for a in select_articles(arts, sub, now=NOW)] == ["n0", "n1"]
 
@@ -103,7 +103,7 @@ def test_default_preferences_balance_vietnam_and_world():
 
 
 def test_balance_fills_from_other_side_when_short():
-    sub = Subscription(user_id=1, max_articles=4, topics=[])
+    sub = Subscription(user_id=1, max_articles=4, topics=[], keywords=[])
     arts = [A("vn0")] + [A(f"w{i}", region="world", published=NOW - timedelta(minutes=i)) for i in range(5)]
     picked = select_articles(arts, sub, now=NOW)
     assert len(picked) == 4 and sum(a.region == "vietnam" for a in picked) == 1
@@ -129,3 +129,22 @@ def test_feed_topic_field_matches():
         topic: str = "tech"
     sub = Subscription(user_id=1, topics=["technology"], vietnam_share=1.0)
     assert [a.title for a in select_articles([T("Plain headline"), A("Other")], sub, now=NOW)] == ["Plain headline"]
+
+
+def test_trending_off_topic_stories_are_capped():
+    sub = Subscription(user_id=1, topics=["finance"], keywords=[], max_articles=10, vietnam_share=1.0)
+    on = [A(f"Chứng khoán phiên {i}") for i in range(2)]
+    hot = [A(f"Celebrity wedding story {i}", source_id=s) for i in range(4) for s in ("vnexpress", "tuoitre")]
+    cold = [A("Lonely local story")]
+    titles = [a.title for a in select_articles(on + hot + cold, sub, now=NOW)]
+    assert all(t in titles for t in ("Chứng khoán phiên 0", "Chứng khoán phiên 1"))
+    assert "Lonely local story" not in titles
+    assert sum("Celebrity" in t for t in titles) == 2
+
+
+def test_trending_topic_from_feeds_counts():
+    @dataclass(frozen=True)
+    class T(A):
+        topic: str = "trending"
+    sub = Subscription(user_id=1, topics=["finance"], keywords=[], vietnam_share=1.0)
+    assert [a.title for a in select_articles([T("Big story"), A("Nothing")], sub, now=NOW)] == ["Big story"]

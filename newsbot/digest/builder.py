@@ -14,6 +14,11 @@ from newsbot.preferences.topics import TOPICS
 
 LOOKBACK = timedelta(hours=24)
 
+# Popular stories outside the user's topics: how many may appear per digest,
+# and how much a trending story is boosted.
+MAX_OFF_TOPIC_TRENDING = 2
+TRENDING_BONUS = 0.75
+
 
 def _text(article: Any) -> str:
     return f"{getattr(article, 'title', '')} {getattr(article, 'summary', '') or ''}".lower()
@@ -50,8 +55,47 @@ def _contains_word(text: str, term: str) -> bool:
     return False
 
 
-def score(article: Any, sub: Subscription) -> float | None:
+def _title_tokens(article: Any) -> frozenset[str]:
+    words = "".join(c if c.isalnum() else " " for c in getattr(article, "title", "").lower()).split()
+    return frozenset(w for w in words if len(w) > 2)
+
+
+def trending_ids(articles: list[Any], min_sources: int = 2, similarity: float = 0.4) -> set[int]:
+    """ids of articles that look popular: the same story from at least ``min_sources``
+    different sources (similar headlines), a social post (Reddit, Hacker News), which
+    those sites already rank by popularity, or one the feeds module tags "trending"."""
+    toks = [_title_tokens(a) for a in articles]
+    out: set[int] = set()
+    for i, a in enumerate(articles):
+        if getattr(a, "kind", None) == "social" or getattr(a, "topic", None) == "trending":
+            out.add(id(a))
+            continue
+        sources = {getattr(a, "source_id", None)}
+        for j, b in enumerate(articles):
+            if i == j or not toks[i] or not toks[j]:
+                continue
+            if len(toks[i] & toks[j]) / len(toks[i] | toks[j]) >= similarity:
+                sources.add(getattr(b, "source_id", None))
+        if len(sources) >= min_sources:
+            out.add(id(a))
+    return out
+
+
+def score(article: Any, sub: Subscription, *, trending: bool = False) -> float | None:
     """Return a relevance score, or None if the article should be left out."""
+    s = _score(article, sub)
+    if s is None:
+        return None
+    on_topic, value = s
+    if trending:
+        return value + TRENDING_BONUS
+    if not on_topic and value == 0 and (sub.keywords or sub.topics):
+        return None
+    return value
+
+
+def _score(article: Any, sub: Subscription) -> tuple[bool, float] | None:
+    """(matched a keyword or specific topic, score), or None if filtered out by language/source."""
     lang = getattr(article, "language", None)
     if sub.language != "both" and lang and lang != sub.language:
         return None
@@ -63,10 +107,8 @@ def score(article: Any, sub: Subscription) -> float | None:
     specific = [t for t in sub.topics if not TOPICS.get(t, {}).get("match_all")]
     topic_hits = sum(1 for t in specific if _matches_topic(article, t))
     general = len(specific) != len(sub.topics)
-    if (sub.keywords or sub.topics) and not (keyword_hits or topic_hits or general):
-        return None
     # "General news" lets any article in, at a lower weight than a topic match.
-    return keyword_hits * 3 + topic_hits + (0.5 if general else 0)
+    return bool(keyword_hits or topic_hits), keyword_hits * 3 + topic_hits + (0.5 if general else 0)
 
 
 def select_articles(
@@ -74,14 +116,27 @@ def select_articles(
 ) -> list[Any]:
     now = now or datetime.now(timezone.utc)
     cutoff = now - lookback
+    recent = [a for a in articles if getattr(a, "published", None) is None or a.published >= cutoff]
+    hot = trending_ids(recent)
     scored = []
-    for a in articles:
-        published = getattr(a, "published", None)
-        if published is not None and published < cutoff:
+    off_topic_trending = 0
+    candidates = []
+    for a in recent:
+        base = _score(a, sub)
+        if base is None:
             continue
-        s = score(a, sub)
+        on_topic, _ = base
+        ts = a.published.timestamp() if getattr(a, "published", None) else 0.0
+        candidates.append((score(a, sub, trending=id(a) in hot), score(a, sub), on_topic, ts, a))
+    # Rank with the trending boost, but let only a few off-topic trending stories keep it.
+    candidates.sort(key=lambda c: (c[0] if c[0] is not None else -1, c[3]), reverse=True)
+    for boosted, plain, on_topic, ts, a in candidates:
+        s = boosted
+        if id(a) in hot and not on_topic:
+            off_topic_trending += 1
+            if off_topic_trending > MAX_OFF_TOPIC_TRENDING:
+                s = plain
         if s is not None:
-            ts = published.timestamp() if published else 0.0
             scored.append((s, ts, a))
     scored.sort(key=lambda x: (x[0], x[1]), reverse=True)
     ranked = [a for _, _, a in scored]

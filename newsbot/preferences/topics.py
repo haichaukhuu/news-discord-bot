@@ -74,4 +74,11 @@ TOPICS: dict[str, dict] = {
 }
 
 # The owner's chosen topics (Dec 2026): new users start with these.
-DEFAULT_TOPICS = ["technology", "ai", "finance", "business", "economy", "jobs", "general"]
+DEFAULT_TOPICS = ["technology", "ai", "finance", "business", "economy", "jobs", "education", "general"]
+
+# Starter keywords (Claude's picks; the owner said keywords are up to us).
+# A keyword match ranks above a topic match.
+DEFAULT_KEYWORDS = [
+    "vn-index", "lãi suất", "interest rate", "fdi", "startup", "openai", "nvidia",
+    "layoffs", "sa thải", "tuyển dụng", "học bổng", "scholarship",
+]
