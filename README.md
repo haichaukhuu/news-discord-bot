@@ -4,7 +4,7 @@ A Discord bot that posts the latest news from Vietnam and around the world.
 
 ## Commands
 
-- `/news [region] [count]`: latest headlines, newest first. `region` is Vietnam, World or Vietnam + World; `count` is 1 to 10.
+- `/news [region] [count] [topic]`: latest headlines as headline, short summary, then a link naming the source. `region` is Vietnam, World or Vietnam + World (alternates the two, 50/50); `count` is 1 to 10; `topic` is General, Tech, AI, Business, Finance, Economy or Job market.
 
 ## Setup
 
@@ -28,7 +28,12 @@ Set `DISCORD_GUILD_ID` to your server's ID while testing so `/news` shows up ins
 
 ## Configuration
 
-`config.toml` holds the news sources and defaults. Out of the box: VnExpress, Tuổi Trẻ, VietNamNet, Reuters, BBC News and AP News. Add a source with a `[[feeds]]` block (`id`, `name`, `url`, `region` = `vietnam` or `world`, optional `language` and `title_suffix`). Reuters and AP no longer publish RSS, so they come through Google News search feeds limited to their sites. The same story from several feeds (same link or same headline) is shown once, and each feed is cached for 5 minutes.
+`config.toml` holds the news sources and defaults. Out of the box, in Vietnamese and English:
+
+- Vietnam: VnExpress, Tuổi Trẻ, VietNamNet (general, business, tech), Google News searches for Vietnamese finance, economy, jobs and AI news, and Reddit r/VietNam.
+- World: Reuters, BBC News and AP News (general, business, tech; Reuters markets for finance), Google News searches for AI and the job market, Hacker News, Reddit r/Economics and r/artificial.
+
+Every headline names its source; for Google News searches that is the real publisher, e.g. "CafeF (via Google News)". Reuters and AP no longer publish RSS, so they come through Google News search feeds limited to their sites (AP sections use AP's Flipboard feeds). The same story from several feeds (same link or same headline) is shown once, and each feed is cached for 5 minutes. A `[[feeds]]` block takes `id`, `name`, `url`, `region`, and optionally `language`, `topic`, `kind`, `aggregator` and `title_suffix` (see the comments in the file).
 
 The fetching code lives in `newsbot/feeds/` (`fetch_articles`, `SOURCES`, `SeenStore` for remembering what was already sent). The token always comes from the `DISCORD_TOKEN` environment variable (or `.env`), never the config file.
 

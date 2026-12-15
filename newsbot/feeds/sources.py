@@ -1,85 +1,21 @@
-"""News sources and their RSS feeds.
+"""Registry of news sources.
 
-Notes on feed choices (checked Dec 2026):
-- Reuters closed its public RSS (feeds.reuters.com) and AP stopped
-  apnews.com/index.rss in 2024, so both go through Google News search feeds
-  scoped to the publisher's domain. Article links are news.google.com
-  redirects that open the publisher's page.
-- VietnamNet's URL follows the site's /rss/<section>.rss pattern but could
-  not be confirmed from the build environment. If it returns nothing, the
-  fetcher logs a warning and skips it.
+The list itself lives in config.toml (see the notes there on why Reuters and
+AP go through Google News, and which URLs are unverified). The bot loads it
+at startup with ``set_sources``; anything that fetches before that gets the
+repo's config.toml via ``load_default_sources``.
 """
 from __future__ import annotations
 
 from dataclasses import replace
+from pathlib import Path
 from typing import Iterable
 
 from .models import Source
 
+from ..config import TOPICS  # noqa: E402  (single source of truth)
 
-def _gnews(query: str) -> str:
-    return (
-        "https://news.google.com/rss/search?q="
-        f"{query}&hl=en-US&gl=US&ceid=US:en"
-    )
-
-
-SOURCES: dict[str, Source] = {
-    s.id: s
-    for s in (
-        Source(
-            id="vnexpress",
-            name="VnExpress",
-            feeds=("https://vnexpress.net/rss/tin-moi-nhat.rss",),
-            language="vi",
-            region="vietnam",
-            homepage="https://vnexpress.net",
-        ),
-        Source(
-            id="tuoitre",
-            name="Tuổi Trẻ",
-            feeds=("https://tuoitre.vn/rss/tin-moi-nhat.rss",),
-            language="vi",
-            region="vietnam",
-            homepage="https://tuoitre.vn",
-        ),
-        Source(
-            id="vietnamnet",
-            name="VietNamNet",
-            feeds=("https://vietnamnet.vn/rss/tin-moi-nhat.rss",),
-            language="vi",
-            region="vietnam",
-            homepage="https://vietnamnet.vn",
-        ),
-        Source(
-            id="reuters",
-            name="Reuters",
-            feeds=(_gnews("when:24h+site:reuters.com/world"),),
-            language="en",
-            region="world",
-            homepage="https://www.reuters.com",
-            title_suffix=" - Reuters",
-        ),
-        Source(
-            id="bbc",
-            name="BBC News",
-            feeds=("https://feeds.bbci.co.uk/news/world/rss.xml",),
-            language="en",
-            region="world",
-            homepage="https://www.bbc.com/news",
-        ),
-        Source(
-            id="ap",
-            name="AP News",
-            feeds=(_gnews("when:24h+site:apnews.com"),),
-            language="en",
-            region="world",
-            homepage="https://apnews.com",
-            title_suffix=" - AP News",
-        ),
-    )
-}
-
+SOURCES: dict[str, Source] = {}
 VIETNAM_SOURCES: list[str] = []
 WORLD_SOURCES: list[str] = []
 
@@ -90,15 +26,17 @@ def _reindex() -> None:
 
 
 def set_sources(sources: Iterable[Source]) -> None:
-    """Replace the source registry (e.g. from config.toml) in place.
+    """Replace the source registry in place.
 
     Sources sharing an id are merged into one source with several feeds.
     """
     merged: dict[str, Source] = {}
     for src in sources:
+        topics = src.topics + ("general",) * (len(src.feeds) - len(src.topics))
+        src = replace(src, topics=topics)
         if src.id in merged:
             prev = merged[src.id]
-            src = replace(prev, feeds=prev.feeds + src.feeds)
+            src = replace(prev, feeds=prev.feeds + src.feeds, topics=prev.topics + src.topics)
         merged[src.id] = src
     if not merged:
         raise ValueError("At least one source is required")
@@ -107,4 +45,32 @@ def set_sources(sources: Iterable[Source]) -> None:
     _reindex()
 
 
-_reindex()
+def sources_from_feeds(feeds) -> list[Source]:
+    """Build sources from ``newsbot.config.Feed`` entries."""
+    return [
+        Source(
+            id=f.id,
+            name=f.name,
+            feeds=(f.url,),
+            language=f.language,
+            region=f.region,
+            title_suffix=f.title_suffix,
+            topics=(f.topic,),
+            aggregator=f.aggregator,
+            kind=f.kind,
+        )
+        for f in feeds
+    ]
+
+
+def load_default_sources(path: str | Path | None = None) -> None:
+    from ..config import load_config
+
+    if path is None:
+        path = Path(__file__).resolve().parents[2] / "config.toml"
+    set_sources(sources_from_feeds(load_config(path, require_token=False).feeds))
+
+
+def ensure_sources() -> None:
+    if not SOURCES:
+        load_default_sources()

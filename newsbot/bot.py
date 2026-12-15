@@ -9,27 +9,28 @@ import discord
 from discord import app_commands
 
 from . import feeds
-from .config import Config, Feed
+from .config import TOPICS, Config
 from .feeds.embed import build_news_embed
 from .feeds.fetcher import USER_AGENT
 
 log = logging.getLogger(__name__)
 
 REGION_LABELS = {"vietnam": "Vietnam", "world": "World", "all": "Vietnam + World"}
+TOPIC_LABELS = {
+    "general": "General",
+    "tech": "Tech",
+    "ai": "AI",
+    "business": "Business",
+    "finance": "Finance",
+    "economy": "Economy",
+    "jobs": "Job market",
+}
+assert set(TOPIC_LABELS) == set(TOPICS)
 
 
-def sources_from_config(config_feeds: tuple[Feed, ...]) -> list[feeds.Source]:
-    return [
-        feeds.Source(
-            id=f.id,
-            name=f.name,
-            feeds=(f.url,),
-            language=f.language,
-            region=f.region,
-            title_suffix=f.title_suffix,
-        )
-        for f in config_feeds
-    ]
+def news_title(region: str, topic: str | None) -> str:
+    label = REGION_LABELS[region]
+    return f"Latest news: {label}" + (f" · {TOPIC_LABELS[topic]}" if topic else "")
 
 
 def source_ids_for(region: str) -> list[str]:
@@ -46,7 +47,7 @@ class NewsBot(discord.Client):
         self.config = config
         self.tree = app_commands.CommandTree(self)
         self.http_session: aiohttp.ClientSession | None = None
-        feeds.set_sources(sources_from_config(config.feeds))
+        feeds.set_sources(feeds.sources_from_feeds(config.feeds))
         self._register_commands()
 
     def _register_commands(self) -> None:
@@ -56,14 +57,17 @@ class NewsBot(discord.Client):
         @app_commands.describe(
             region="Vietnam, world, or both",
             count="How many headlines (1-10)",
+            topic="Only one topic (default: all topics)",
         )
         @app_commands.choices(
-            region=[app_commands.Choice(name=label, value=key) for key, label in REGION_LABELS.items()]
+            region=[app_commands.Choice(name=label, value=key) for key, label in REGION_LABELS.items()],
+            topic=[app_commands.Choice(name=label, value=key) for key, label in TOPIC_LABELS.items()],
         )
         async def news(
             interaction: discord.Interaction,
             region: app_commands.Choice[str] | None = None,
             count: app_commands.Range[int, 1, 10] | None = None,
+            topic: app_commands.Choice[str] | None = None,
         ) -> None:
             chosen = region.value if region else cfg.default_region
             await interaction.response.defer(thinking=True)
@@ -74,6 +78,8 @@ class NewsBot(discord.Client):
                     limit=count or cfg.default_count,
                     timeout=cfg.fetch_timeout,
                     session=self.http_session,
+                    topics=[topic.value] if topic else None,
+                    balance=chosen == "all",
                 )
                 if ids
                 else []
@@ -81,7 +87,7 @@ class NewsBot(discord.Client):
             if not articles:
                 await interaction.followup.send("Couldn't fetch any headlines right now. Try again in a bit.")
                 return
-            await interaction.followup.send(embed=build_news_embed(articles, title=f"Latest news: {REGION_LABELS[chosen]}"))
+            await interaction.followup.send(embed=build_news_embed(articles, title=news_title(chosen, topic.value if topic else None)))
 
     async def setup_hook(self) -> None:
         self.http_session = aiohttp.ClientSession(headers={"User-Agent": USER_AGENT})

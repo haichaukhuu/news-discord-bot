@@ -15,6 +15,19 @@ class Source:
     homepage: str = ""
     # Google News search feeds append " - Publisher" to titles; strip it.
     title_suffix: str | None = None
+    # Topic of each URL in ``feeds`` (same order). Missing entries: "general".
+    topics: tuple[str, ...] = ()
+    # Aggregator feeds (Google News searches): show the real publisher from
+    # each item's <source> tag, e.g. "VnExpress (via Google News)".
+    aggregator: bool = False
+    # "news" or "social" (Reddit, Hacker News...).
+    kind: str = "news"
+
+    def topic_for(self, url: str) -> str:
+        try:
+            return self.topics[self.feeds.index(url)]
+        except (ValueError, IndexError):
+            return "general"
 
 
 @dataclass(frozen=True)
@@ -28,3 +41,5 @@ class Article:
     language: str = "en"
     region: str = "world"
     tags: tuple[str, ...] = field(default_factory=tuple)
+    topic: str = "general"
+    kind: str = "news"

@@ -17,6 +17,7 @@ class ConfigError(Exception):
 
 
 LANGUAGES = ("vi", "en")
+TOPICS = ("general", "tech", "ai", "business", "finance", "economy", "jobs")
 
 
 @dataclass(frozen=True)
@@ -27,6 +28,9 @@ class Feed:
     id: str = ""
     language: str = "en"
     title_suffix: str | None = None
+    topic: str = "general"
+    aggregator: bool = False
+    kind: str = "news"
 
 
 @dataclass(frozen=True)
@@ -97,11 +101,18 @@ def load_config(path: str | Path | None = None, *, require_token: bool = True) -
             id=raw.get("id") or _slug(name),
             language=raw.get("language", "vi" if region == "vietnam" else "en"),
             title_suffix=raw.get("title_suffix"),
+            topic=raw.get("topic", "general"),
+            aggregator=bool(raw.get("aggregator", False)),
+            kind=raw.get("kind", "news"),
         )
         if feed.region not in REGIONS:
             raise ConfigError(f"feeds[{i}] ({feed.name}): region must be vietnam or world.")
         if feed.language not in LANGUAGES:
             raise ConfigError(f"feeds[{i}] ({feed.name}): language must be vi or en.")
+        if feed.topic not in TOPICS:
+            raise ConfigError(f"feeds[{i}] ({feed.name}): topic must be one of {', '.join(TOPICS)}.")
+        if feed.kind not in ("news", "social"):
+            raise ConfigError(f"feeds[{i}] ({feed.name}): kind must be news or social.")
         feeds.append(feed)
     if not feeds:
         raise ConfigError("No [[feeds]] configured.")
