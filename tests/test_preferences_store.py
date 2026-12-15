@@ -1,6 +1,7 @@
 import pytest
 
 from newsbot.preferences.store import PreferenceStore
+from newsbot.preferences.topics import DEFAULT_TOPICS
 
 
 @pytest.fixture
@@ -12,7 +13,22 @@ def store():
 
 def test_defaults_for_new_user(store):
     sub = store.get(1)
-    assert not sub.enabled and sub.language == "both" and sub.topics == []
+    assert not sub.enabled and sub.language == "both" and sub.vietnam_share == 0.5
+    assert sub.topics == DEFAULT_TOPICS and sub.digest_time == "07:00"
+
+
+def test_first_change_keeps_default_topics(store):
+    store.add_item(1, "topic", "sports")
+    assert set(store.get(1).topics) == set(DEFAULT_TOPICS) | {"sports"}
+    store.clear_items(1)
+    assert store.get(1).topics == []  # cleared stays cleared
+
+
+def test_vietnam_share(store):
+    store.set_vietnam_share(1, 0.7)
+    assert store.get(1).vietnam_share == 0.7
+    with pytest.raises(ValueError):
+        store.set_vietnam_share(1, 1.5)
 
 
 def test_subscribe_update_and_unsubscribe(store):
@@ -32,6 +48,7 @@ def test_channel_delivery_requires_channel(store):
 
 
 def test_items_add_remove_clear(store):
+    store.clear_items(1)
     assert store.add_item(1, "topic", "Technology")
     assert not store.add_item(1, "topic", "technology")
     store.add_item(1, "keyword", "VinFast")
@@ -49,4 +66,4 @@ def test_persists_to_file(tmp_path):
     s = PreferenceStore(path)
     s.add_item(7, "topic", "sports")
     s.close()
-    assert PreferenceStore(path).get(7).topics == ["sports"]
+    assert "sports" in PreferenceStore(path).get(7).topics

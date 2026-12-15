@@ -11,6 +11,8 @@ import sqlite3
 from dataclasses import dataclass, field
 from pathlib import Path
 
+from .topics import DEFAULT_TOPICS
+
 DEFAULT_DB_PATH = os.environ.get("DATABASE_PATH", "data/newsbot.db")
 DEFAULT_TIMEZONE = os.environ.get("DIGEST_TIMEZONE", "Asia/Ho_Chi_Minh")
 DEFAULT_DIGEST_TIME = "07:00"
@@ -30,6 +32,7 @@ CREATE TABLE IF NOT EXISTS subscriptions (
     channel_id     INTEGER,
     guild_id       INTEGER,
     max_articles   INTEGER NOT NULL DEFAULT 10,
+    vietnam_share  REAL    NOT NULL DEFAULT 0.5,
     last_sent_date TEXT,
     created_at     TEXT    NOT NULL DEFAULT CURRENT_TIMESTAMP,
     updated_at     TEXT    NOT NULL DEFAULT CURRENT_TIMESTAMP
@@ -54,8 +57,9 @@ class Subscription:
     channel_id: int | None = None
     guild_id: int | None = None
     max_articles: int = 10
+    vietnam_share: float = 0.5  # fraction of the digest from Vietnamese news; the rest is world news
     last_sent_date: str | None = None
-    topics: list[str] = field(default_factory=list)
+    topics: list[str] = field(default_factory=lambda: list(DEFAULT_TOPICS))
     keywords: list[str] = field(default_factory=list)
     sources: list[str] = field(default_factory=list)
 
@@ -73,6 +77,15 @@ class PreferenceStore:
     def close(self) -> None:
         self._conn.close()
 
+    def _ensure_user(self, user_id: int) -> None:
+        """Create the user's row on first use and give them the default topics."""
+        cur = self._conn.execute("INSERT OR IGNORE INTO subscriptions (user_id) VALUES (?)", (user_id,))
+        if cur.rowcount:
+            self._conn.executemany(
+                "INSERT OR IGNORE INTO preference_items (user_id, kind, value) VALUES (?, 'topic', ?)",
+                [(user_id, t) for t in DEFAULT_TOPICS],
+            )
+
     # --- subscriptions -------------------------------------------------
     def get(self, user_id: int) -> Subscription:
         """Return the user's settings, with defaults if they have none yet."""
@@ -87,10 +100,13 @@ class PreferenceStore:
             sub.channel_id = row["channel_id"]
             sub.guild_id = row["guild_id"]
             sub.max_articles = row["max_articles"]
+            sub.vietnam_share = row["vietnam_share"]
             sub.last_sent_date = row["last_sent_date"]
         items = self._conn.execute(
             "SELECT kind, value FROM preference_items WHERE user_id = ? ORDER BY kind, value", (user_id,)
         ).fetchall()
+        if row or items:
+            sub.topics = []
         for it in items:
             getattr(sub, it["kind"] + "s").append(it["value"])
         return sub
@@ -113,6 +129,7 @@ class PreferenceStore:
             raise ValueError(f"delivery must be one of {DELIVERIES}")
         if delivery == "channel" and channel_id is None:
             raise ValueError("channel delivery needs a channel_id")
+        self._ensure_user(user_id)
         self._conn.execute(
             """
             INSERT INTO subscriptions
@@ -140,10 +157,20 @@ class PreferenceStore:
     def set_language(self, user_id: int, language: str) -> None:
         if language not in LANGUAGES:
             raise ValueError(f"language must be one of {LANGUAGES}")
+        self._ensure_user(user_id)
         self._conn.execute(
-            """INSERT INTO subscriptions (user_id, language) VALUES (?, ?)
-               ON CONFLICT(user_id) DO UPDATE SET language = excluded.language, updated_at = CURRENT_TIMESTAMP""",
-            (user_id, language),
+            "UPDATE subscriptions SET language = ?, updated_at = CURRENT_TIMESTAMP WHERE user_id = ?",
+            (language, user_id),
+        )
+        self._conn.commit()
+
+    def set_vietnam_share(self, user_id: int, share: float) -> None:
+        if not 0.0 <= share <= 1.0:
+            raise ValueError("share must be between 0 and 1")
+        self._ensure_user(user_id)
+        self._conn.execute(
+            "UPDATE subscriptions SET vietnam_share = ?, updated_at = CURRENT_TIMESTAMP WHERE user_id = ?",
+            (share, user_id),
         )
         self._conn.commit()
 
@@ -167,6 +194,7 @@ class PreferenceStore:
 
     def add_item(self, user_id: int, kind: str, value: str) -> bool:
         value = self._norm(kind, value)
+        self._ensure_user(user_id)
         cur = self._conn.execute(
             "INSERT OR IGNORE INTO preference_items (user_id, kind, value) VALUES (?, ?, ?)", (user_id, kind, value)
         )
@@ -175,6 +203,7 @@ class PreferenceStore:
 
     def remove_item(self, user_id: int, kind: str, value: str) -> bool:
         value = self._norm(kind, value)
+        self._ensure_user(user_id)
         cur = self._conn.execute(
             "DELETE FROM preference_items WHERE user_id = ? AND kind = ? AND value = ?", (user_id, kind, value)
         )
@@ -182,6 +211,7 @@ class PreferenceStore:
         return cur.rowcount > 0
 
     def clear_items(self, user_id: int, kind: str | None = None) -> int:
+        self._ensure_user(user_id)
         if kind is None:
             cur = self._conn.execute("DELETE FROM preference_items WHERE user_id = ?", (user_id,))
         else:

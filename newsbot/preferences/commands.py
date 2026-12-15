@@ -52,6 +52,8 @@ def describe(sub) -> discord.Embed:
     embed.add_field(name="Sources", value=", ".join(sources.get(s, s) for s in sub.sources) or "All", inline=False)
     lang = {"both": "Vietnamese and English", "vi": "Vietnamese", "en": "English"}[sub.language]
     embed.add_field(name="Language", value=lang, inline=True)
+    vn = round(sub.vietnam_share * 100)
+    embed.add_field(name="Balance", value=f"{vn}% Vietnam / {100 - vn}% world", inline=True)
     if sub.enabled:
         where = "DM" if sub.delivery == "dm" else f"<#{sub.channel_id}>"
         digest = f"Daily at {sub.digest_time} ({sub.timezone}) to {where}, up to {sub.max_articles} articles"
@@ -175,6 +177,14 @@ async def setup(client: discord.Client, store: PreferenceStore | None = None) ->
     async def language_cmd(interaction: discord.Interaction, language: app_commands.Choice[str]):
         store.set_language(interaction.user.id, language.value)
         await interaction.response.send_message(f"Language set to {language.name}.", ephemeral=True)
+
+    @topics.command(name="balance", description="Set how much of your digest is Vietnam news vs world news")
+    @app_commands.describe(vietnam_percent="Percent of articles from Vietnam (the rest are world news). Default 50")
+    async def balance(interaction: discord.Interaction, vietnam_percent: app_commands.Range[int, 0, 100]):
+        store.set_vietnam_share(interaction.user.id, vietnam_percent / 100)
+        await interaction.response.send_message(
+            f"Digest balance set to {vietnam_percent}% Vietnam / {100 - vietnam_percent}% world.", ephemeral=True
+        )
 
     @add.autocomplete("value")
     @remove.autocomplete("value")

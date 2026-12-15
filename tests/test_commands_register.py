@@ -22,7 +22,7 @@ def test_commands_register_on_plain_client():
         names = {c.name for c in client.tree.get_commands()}
         assert {"subscribe", "unsubscribe", "topics", "digest"} <= names
         topics = client.tree.get_command("topics")
-        assert {c.name for c in topics.commands} == {"show", "add", "remove", "clear", "language"}
+        assert {c.name for c in topics.commands} == {"show", "add", "remove", "clear", "language", "balance"}
         await client.close()
 
     asyncio.run(run())

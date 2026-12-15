@@ -26,7 +26,30 @@ TOPICS: dict[str, dict] = {
     },
     "technology": {
         "label": "Technology",
-        "terms": ["technology", "công nghệ", "tech", "ai", "artificial intelligence", "trí tuệ nhân tạo", "startup", "software", "smartphone"],
+        "terms": ["technology", "công nghệ", "tech", "startup", "software", "smartphone", "chip", "semiconductor", "bán dẫn", "apple", "google", "microsoft"],
+    },
+    "ai": {
+        "label": "AI",
+        "terms": ["ai", "artificial intelligence", "trí tuệ nhân tạo", "machine learning", "openai", "chatgpt", "llm", "chatbot", "nvidia", "anthropic", "gemini"],
+    },
+    "finance": {
+        "label": "Finance",
+        "terms": ["finance", "tài chính", "stock", "chứng khoán", "vn-index", "bank", "ngân hàng", "interest rate", "lãi suất", "gold price", "giá vàng", "crypto", "bitcoin", "fed", "investment", "đầu tư"],
+    },
+    "economy": {
+        "label": "Economics",
+        "terms": ["economy", "economic", "economics", "kinh tế", "gdp", "inflation", "lạm phát", "trade", "thương mại", "tariff", "thuế quan", "export", "xuất khẩu", "recession"],
+    },
+    "jobs": {
+        "label": "Job market",
+        "terms": ["job market", "jobs", "employment", "unemployment", "việc làm", "thất nghiệp", "tuyển dụng", "hiring", "layoff", "layoffs", "sa thải", "lao động", "labor market", "salary", "lương"],
+    },
+    "general": {
+        "label": "General news",
+        # Matches every article at a low weight, so it fills the digest
+        # around the more specific topics instead of filtering anything out.
+        "terms": [],
+        "match_all": True,
     },
     "science": {
         "label": "Science",
@@ -49,3 +72,6 @@ TOPICS: dict[str, dict] = {
         "terms": ["education", "giáo dục", "university", "đại học", "school", "trường học", "exam", "thi"],
     },
 }
+
+# The owner's chosen topics (Dec 2026): new users start with these.
+DEFAULT_TOPICS = ["technology", "ai", "finance", "business", "economy", "jobs", "general"]

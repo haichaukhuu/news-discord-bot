@@ -43,12 +43,13 @@ Requires Python 3.11+.
 
 | Command | What it does |
 |---|---|
-| `/subscribe [time] [deliver_to] [channel] [language] [timezone] [max_articles]` | Turn on a daily digest by DM or in a channel. Defaults: 07:00, DM, Asia/Ho_Chi_Minh, 10 articles. |
+| `/subscribe [time] [deliver_to] [channel] [language] [timezone] [max_articles]` | Turn on a daily digest by DM or in a channel. Defaults: 07:00 Vietnam time, DM, both languages, 10 articles. |
 | `/unsubscribe` | Turn the digest off (keeps your topics). |
 | `/topics show` | Show your preferences. |
-| `/topics add kind:<topic\|keyword\|source> value:<...>` | Follow a built-in topic (vietnam, world, politics, business, technology, science, health, sports, entertainment, education), any keyword in Vietnamese or English, or a news source. |
+| `/topics add kind:<topic\|keyword\|source> value:<...>` | Follow a built-in topic (technology, ai, finance, business, economy, jobs, general, vietnam, world, politics, science, health, sports, entertainment, education), any keyword in Vietnamese or English, or a news source. |
 | `/topics remove` / `/topics clear` | Unfollow one item, or everything. |
 | `/topics language` | Vietnamese, English, or both. |
+| `/topics balance vietnam_percent:<0-100>` | Share of Vietnam vs world news (default 50/50). |
 | `/digest` | Preview your digest right now. |
 
-Preferences are stored in SQLite at `DATABASE_PATH` (default `data/newsbot.db`). A digest is sent once a day at your time; if the bot is offline then, it catches up within 2 hours, otherwise skips that day. With no topics or keywords you get the latest news from your sources; keyword matches rank above topic matches. Articles come from `newsbot.feeds.fetch_articles`.
+Preferences are stored in SQLite at `DATABASE_PATH` (default `data/newsbot.db`). A digest is sent once a day at your time; if the bot is offline then, it catches up within 2 hours, otherwise skips that day. New users start with the topics technology, AI, finance, business, economics, job market and general news. Keyword matches rank first, then topic matches; "general news" fills the rest. With every topic and keyword cleared you get the latest news. Each item shows the headline, a summary, then the named source with a link. Articles come from `newsbot.feeds.fetch_articles`.
