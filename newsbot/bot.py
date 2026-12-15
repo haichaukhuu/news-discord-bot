@@ -9,6 +9,8 @@ import discord
 from discord import app_commands
 
 from .config import Config
+from .digest import service as digest_service
+from .preferences import commands as preference_commands
 from .news import USER_AGENT, Article, get_headlines
 
 log = logging.getLogger(__name__)
@@ -70,6 +72,8 @@ class NewsBot(discord.Client):
 
     async def setup_hook(self) -> None:
         self.http_session = aiohttp.ClientSession(headers={"User-Agent": USER_AGENT})
+        await preference_commands.setup(self)
+        await digest_service.setup(self)
         if self.config.guild_id:
             guild = discord.Object(id=self.config.guild_id)
             self.tree.copy_global_to(guild=guild)
@@ -82,6 +86,8 @@ class NewsBot(discord.Client):
     async def close(self) -> None:
         if self.http_session:
             await self.http_session.close()
+        if getattr(self, "prefs", None):
+            self.prefs.close()
         await super().close()
 
     async def on_ready(self) -> None:
