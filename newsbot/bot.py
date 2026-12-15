@@ -24,6 +24,8 @@ TOPIC_LABELS = {
     "finance": "Finance",
     "economy": "Economy",
     "jobs": "Job market",
+    "education": "Education",
+    "trending": "Trending",
 }
 assert set(TOPIC_LABELS) == set(TOPICS)
 

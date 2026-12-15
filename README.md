@@ -4,7 +4,7 @@ A Discord bot that posts the latest news from Vietnam and around the world.
 
 ## Commands
 
-- `/news [region] [count] [topic]`: latest headlines as headline, short summary, then a link naming the source. `region` is Vietnam, World or Vietnam + World (alternates the two, 50/50); `count` is 1 to 10; `topic` is General, Tech, AI, Business, Finance, Economy or Job market.
+- `/news [region] [count] [topic]`: latest headlines as headline, short summary, then a link naming the source. `region` is Vietnam, World or Vietnam + World (alternates the two, 50/50); `count` is 1 to 10; `topic` is General, Tech, AI, Business, Finance, Economy, Job market, Education or Trending.
 
 ## Setup
 
@@ -30,8 +30,8 @@ Set `DISCORD_GUILD_ID` to your server's ID while testing so `/news` shows up ins
 
 `config.toml` holds the news sources and defaults. Out of the box, in Vietnamese and English:
 
-- Vietnam: VnExpress, Tuổi Trẻ, VietNamNet (general, business, tech), Google News searches for Vietnamese finance, economy, jobs and AI news, and Reddit r/VietNam.
-- World: Reuters, BBC News and AP News (general, business, tech; Reuters markets for finance), Google News searches for AI and the job market, Hacker News, Reddit r/Economics and r/artificial.
+- Vietnam: VnExpress, Tuổi Trẻ, VietNamNet (general, business, tech, education), Google News searches for Vietnamese finance, economy, jobs and AI news, Google News Vietnam top stories for trending news, and Reddit r/VietNam.
+- World: Reuters, BBC News and AP News (general, business, tech; Reuters markets for finance), Google News searches for AI, the job market and education, Google News top stories for trending news, Hacker News, and Reddit r/Economics, r/artificial and r/worldnews.
 
 Every headline names its source; for Google News searches that is the real publisher, e.g. "CafeF (via Google News)". Reuters and AP no longer publish RSS, so they come through Google News search feeds limited to their sites (AP sections use AP's Flipboard feeds). The same story from several feeds (same link or same headline) is shown once, and each feed is cached for 5 minutes. A `[[feeds]]` block takes `id`, `name`, `url`, `region`, and optionally `language`, `topic`, `kind`, `aggregator` and `title_suffix` (see the comments in the file).
 

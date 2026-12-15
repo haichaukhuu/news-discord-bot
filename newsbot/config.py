@@ -17,7 +17,7 @@ class ConfigError(Exception):
 
 
 LANGUAGES = ("vi", "en")
-TOPICS = ("general", "tech", "ai", "business", "finance", "economy", "jobs")
+TOPICS = ("general", "tech", "ai", "business", "finance", "economy", "jobs", "education", "trending")
 
 
 @dataclass(frozen=True)

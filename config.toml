@@ -15,7 +15,8 @@ fetch_timeout = 10
 #   name      shown next to every headline
 #   region    "vietnam" or "world"
 #   language  "vi" or "en" (default: vi for vietnam, en for world)
-#   topic     general, tech, ai, business, finance, economy or jobs (default general)
+#   topic     general, tech, ai, business, finance, economy, jobs, education
+#             or trending (popular stories on any subject) (default general)
 #   kind      "news" or "social" (default news)
 #   aggregator  true for Google News searches: the real publisher is shown,
 #               e.g. "CafeF (via Google News)"
@@ -46,6 +47,13 @@ url = "https://vnexpress.net/rss/khoa-hoc-cong-nghe.rss"
 region = "vietnam"
 topic = "tech"
 
+[[feeds]]
+id = "vnexpress"
+name = "VnExpress"
+url = "https://vnexpress.net/rss/giao-duc.rss"
+region = "vietnam"
+topic = "education"
+
 
 # --- Vietnam: Tuổi Trẻ (section URLs after the first are a guess, unverified)
 [[feeds]]
@@ -67,6 +75,13 @@ name = "Tuổi Trẻ"
 url = "https://tuoitre.vn/rss/nhip-song-so.rss"
 region = "vietnam"
 topic = "tech"
+
+[[feeds]]
+id = "tuoitre"
+name = "Tuổi Trẻ"
+url = "https://tuoitre.vn/rss/giao-duc.rss"
+region = "vietnam"
+topic = "education"
 
 
 # --- Vietnam: VietNamNet (both URLs are a guess, unverified)
@@ -117,6 +132,15 @@ region = "vietnam"
 topic = "ai"
 aggregator = true
 
+
+# Google News "Top stories" for Vietnam: what's popular right now, any subject.
+[[feeds]]
+id = "vn-topics"
+name = "Google News"
+url = "https://news.google.com/rss?hl=vi&gl=VN&ceid=VN:vi"
+region = "vietnam"
+topic = "trending"
+aggregator = true
 
 # --- Vietnam: social
 [[feeds]]
@@ -224,6 +248,23 @@ topic = "jobs"
 aggregator = true
 
 
+[[feeds]]
+id = "world-topics"
+name = "Google News"
+url = "https://news.google.com/rss/search?q=education+OR+universities+OR+schools+OR+students+when%3A1d&hl=en-US&gl=US&ceid=US:en"
+region = "world"
+topic = "education"
+aggregator = true
+
+# Google News "Top stories" (US edition, English): popular right now, any subject.
+[[feeds]]
+id = "world-topics"
+name = "Google News"
+url = "https://news.google.com/rss?hl=en-US&gl=US&ceid=US:en"
+region = "world"
+topic = "trending"
+aggregator = true
+
 # --- World: social
 [[feeds]]
 id = "hackernews"
@@ -247,6 +288,14 @@ name = "Reddit r/artificial"
 url = "https://www.reddit.com/r/artificial/top/.rss?t=day"
 region = "world"
 topic = "ai"
+kind = "social"
+
+[[feeds]]
+id = "reddit-worldnews"
+name = "Reddit r/worldnews"
+url = "https://www.reddit.com/r/worldnews/top/.rss?t=day"
+region = "world"
+topic = "trending"
 kind = "social"
 
 # More sources you can turn on by removing the leading "#":
