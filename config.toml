@@ -1,0 +1,37 @@
+# NewsBot configuration. The bot token is NOT stored here: set DISCORD_TOKEN.
+
+[news]
+# How many headlines /news shows when no count is given (max 10).
+default_count = 5
+# Region used when /news is called without one: "vietnam", "world" or "all".
+default_region = "all"
+# Seconds to wait for each feed before giving up on it.
+fetch_timeout = 10
+
+# Each [[feeds]] entry is an RSS/Atom feed. region must be "vietnam" or "world".
+# These sources are a starting guess: edit, add or remove to match your taste.
+
+[[feeds]]
+name = "VnExpress"
+url = "https://vnexpress.net/rss/tin-moi-nhat.rss"
+region = "vietnam"
+
+[[feeds]]
+name = "VnExpress International"
+url = "https://e.vnexpress.net/rss/news.rss"
+region = "vietnam"
+
+[[feeds]]
+name = "Tuổi Trẻ"
+url = "https://tuoitre.vn/rss/tin-moi-nhat.rss"
+region = "vietnam"
+
+[[feeds]]
+name = "BBC World"
+url = "https://feeds.bbci.co.uk/news/world/rss.xml"
+region = "world"
+
+[[feeds]]
+name = "The Guardian World"
+url = "https://www.theguardian.com/world/rss"
+region = "world"
