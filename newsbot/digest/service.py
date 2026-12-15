@@ -50,7 +50,13 @@ class DigestService:
 
     async def build(self, sub: Subscription, *, now: datetime | None = None) -> list[discord.Embed]:
         now = now or datetime.now(timezone.utc)
-        articles = await self.fetch(sub.sources or None, since=now - LOOKBACK)
+        kwargs: dict[str, Any] = {"since": now - LOOKBACK}
+        if getattr(self.client, "http_session", None) is not None:
+            kwargs["session"] = self.client.http_session
+        config = getattr(self.client, "config", None)
+        if getattr(config, "fetch_timeout", None):
+            kwargs["timeout"] = config.fetch_timeout
+        articles = await self.fetch(sub.sources or None, **kwargs)
         picked = select_articles(articles, sub, now=now)
         return build_embeds(picked, sub, title_date=local_date(now, sub.timezone))
 
