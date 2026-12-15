@@ -28,7 +28,7 @@ Set `DISCORD_GUILD_ID` to your server's ID while testing so `/news` shows up ins
 
 ## Free daily digest with GitHub Actions (no server)
 
-`.github/workflows/daily-digest.yml` runs every day at 07:00 Vietnam time (00:00 UTC), builds a digest with the default preferences (tech, AI, finance, business, economy, job market, education and general news, up to 2 trending stories, 50/50 Vietnam and world, Vietnamese and English), DMs it to you, and exits. Nothing has to stay online, and `/news`, `/topics` and `/subscribe` are not available in this mode (they need `python -m newsbot` running).
+`.github/workflows/daily-digest.yml` runs every day at 10:15 Paris time (16:15 in Vietnam in winter, 15:15 in summer), builds a digest with the default preferences (tech, AI, finance, business, economy, job market, education and general news, up to 2 trending stories, 50/50 Vietnam and world, Vietnamese and English), DMs it to you, and exits. Nothing has to stay online, and `/news`, `/topics` and `/subscribe` are not available in this mode (they need `python -m newsbot` running).
 
 1. Create the bot at https://discord.com/developers/applications and copy its token (Bot > Reset Token).
 2. Make sure the bot can DM you: a bot can only DM people it shares a server with. Invite it to a server you are in (OAuth2 > URL Generator, scope `bot`; a private server with just you is fine), and keep "Direct Messages" allowed for that server (server name > Privacy Settings). If the run fails with error `50007`, this step is the cause.
@@ -40,6 +40,7 @@ How repeats are avoided: after each successful send, the links and headlines sen
 
 Good to know:
 
+- To change the time, edit the two `cron` lines and the matching times in the `when` job in the workflow. GitHub cron is in UTC, so there is one line for Paris summer time (UTC+2) and one for winter time (UTC+1); the job checks which applies today and the other run stops after a few seconds.
 - GitHub can start scheduled runs 5 to 30 minutes late when it is busy.
 - GitHub pauses scheduled workflows in a public repo after 60 days without commits. It emails you first; re-enable from the Actions tab.
 - If every news site is unreachable, the run fails and nothing is sent, so GitHub emails you instead of you getting an empty DM.
