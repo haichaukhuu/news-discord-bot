@@ -121,3 +121,11 @@ def test_long_digest_splits_embeds():
     embeds = build_embeds([A(f"t{i}" * 50, summary="s" * 400) for i in range(25)], sub, title_date="d")
     assert len(embeds) > 1 and sum(len(e.fields) for e in embeds) == 25
     assert all(len(e) <= 6000 for e in embeds)
+
+
+def test_feed_topic_field_matches():
+    @dataclass(frozen=True)
+    class T(A):
+        topic: str = "tech"
+    sub = Subscription(user_id=1, topics=["technology"], vietnam_share=1.0)
+    assert [a.title for a in select_articles([T("Plain headline"), A("Other")], sub, now=NOW)] == ["Plain headline"]

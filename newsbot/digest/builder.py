@@ -19,8 +19,15 @@ def _text(article: Any) -> str:
     return f"{getattr(article, 'title', '')} {getattr(article, 'summary', '') or ''}".lower()
 
 
+# Topic names the feeds module uses that differ from ours.
+FEED_TOPIC_ALIASES = {"tech": "technology"}
+
+
 def _matches_topic(article: Any, topic: str) -> bool:
     if TOPICS.get(topic, {}).get("match_all"):
+        return True
+    feed_topic = getattr(article, "topic", None)
+    if feed_topic and FEED_TOPIC_ALIASES.get(feed_topic, feed_topic) == topic:
         return True
     tags = {t.lower() for t in (getattr(article, "tags", None) or ())}
     if topic in tags or getattr(article, "region", None) == topic:
