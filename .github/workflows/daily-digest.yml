@@ -1,0 +1,55 @@
+name: Daily news digest
+
+on:
+  schedule:
+    # 00:00 UTC = 07:00 in Vietnam (UTC+7, no daylight saving).
+    # GitHub may start scheduled runs a few minutes late at busy times.
+    - cron: "0 0 * * *"
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: "Only print the digest in the log, don't DM it"
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: daily-digest
+
+jobs:
+  digest:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - run: pip install -r requirements.txt
+
+      # Articles already sent live in data/seen.json, carried between runs in the
+      # Actions cache. Each run saves a new cache entry; the newest is restored.
+      - name: Restore list of sent articles
+        uses: actions/cache/restore@v6
+        with:
+          path: data/seen.json
+          key: seen-${{ github.run_id }}
+          restore-keys: seen-
+
+      - name: Build and send the digest
+        env:
+          DISCORD_TOKEN: ${{ secrets.DISCORD_TOKEN }}
+          DISCORD_USER_ID: ${{ secrets.DISCORD_USER_ID }}
+        run: python -m newsbot.oneshot ${{ inputs.dry_run && '--dry-run' || '' }}
+
+      - name: Save list of sent articles
+        if: success() && !inputs.dry_run
+        uses: actions/cache/save@v6
+        with:
+          path: data/seen.json
+          key: seen-${{ github.run_id }}

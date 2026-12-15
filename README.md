@@ -26,6 +26,25 @@ A Discord bot that posts the latest news from Vietnam and around the world.
 
 Set `DISCORD_GUILD_ID` to your server's ID while testing so `/news` shows up instantly; global commands can take up to an hour to appear.
 
+## Free daily digest with GitHub Actions (no server)
+
+`.github/workflows/daily-digest.yml` runs every day at 07:00 Vietnam time (00:00 UTC), builds a digest with the default preferences (tech, AI, finance, business, economy, job market, education and general news, up to 2 trending stories, 50/50 Vietnam and world, Vietnamese and English), DMs it to you, and exits. Nothing has to stay online, and `/news`, `/topics` and `/subscribe` are not available in this mode (they need `python -m newsbot` running).
+
+1. Create the bot at https://discord.com/developers/applications and copy its token (Bot > Reset Token).
+2. Make sure the bot can DM you: a bot can only DM people it shares a server with. Invite it to a server you are in (OAuth2 > URL Generator, scope `bot`; a private server with just you is fine), and keep "Direct Messages" allowed for that server (server name > Privacy Settings). If the run fails with error `50007`, this step is the cause.
+3. Get your user ID: in Discord turn on Settings > Advanced > Developer Mode, then right-click your name > Copy User ID.
+4. In GitHub open the repo's Settings > Secrets and variables > Actions and add two repository secrets: `DISCORD_TOKEN` (the bot token) and `DISCORD_USER_ID` (your user ID).
+5. Test it: Actions > Daily news digest > Run workflow. Tick "Only print the digest" to see it in the log without a DM, or leave it unticked to get the DM now.
+
+How repeats are avoided: after each successful send, the links and headlines sent go into `data/seen.json`, which is kept between runs in the GitHub Actions cache (each run restores the newest copy and saves a new one). A story is never sent twice, even if it is still in the feeds the next day. If the cache is ever lost (GitHub drops caches unused for 7 days), the worst case is one digest that repeats a few stories from the day before.
+
+Good to know:
+
+- GitHub can start scheduled runs 5 to 30 minutes late when it is busy.
+- GitHub pauses scheduled workflows in a public repo after 60 days without commits. It emails you first; re-enable from the Actions tab.
+- If every news site is unreachable, the run fails and nothing is sent, so GitHub emails you instead of you getting an empty DM.
+- Locally: `DISCORD_TOKEN=... DISCORD_USER_ID=... python -m newsbot.oneshot` sends one digest; add `--dry-run` to only print it (no secrets needed).
+
 ## Configuration
 
 `config.toml` holds the news sources and defaults. Out of the box, in Vietnamese and English:
