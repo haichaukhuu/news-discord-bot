@@ -19,7 +19,6 @@ from .sources import SOURCES
 log = logging.getLogger(__name__)
 
 USER_AGENT = "Mozilla/5.0 (compatible; NewsDiscordBot/1.0)"
-TIMEOUT = aiohttp.ClientTimeout(total=15)
 CACHE_TTL = 300  # seconds; avoid re-downloading a feed on every /news
 
 _cache: dict[str, tuple[float, list[Article]]] = {}
@@ -76,14 +75,19 @@ def parse_feed(source: Source, content: bytes | str) -> list[Article]:
 
 
 async def _fetch_one(
-    session: aiohttp.ClientSession, source: Source, url: str
+    session: aiohttp.ClientSession,
+    source: Source,
+    url: str,
+    timeout: aiohttp.ClientTimeout,
 ) -> list[Article]:
     now = time.monotonic()
     cached = _cache.get(url)
     if cached and now - cached[0] < CACHE_TTL:
         return cached[1]
     try:
-        async with session.get(url, headers={"User-Agent": USER_AGENT}) as resp:
+        async with session.get(
+            url, headers={"User-Agent": USER_AGENT}, timeout=timeout
+        ) as resp:
             resp.raise_for_status()
             body = await resp.read()
     except (aiohttp.ClientError, asyncio.TimeoutError) as exc:
@@ -102,6 +106,7 @@ async def fetch_articles(
     limit: int | None = None,
     since: datetime | None = None,
     session: aiohttp.ClientSession | None = None,
+    timeout: float = 15.0,
 ) -> list[Article]:
     """Fetch articles from the given sources (all if None), newest first.
 
@@ -113,12 +118,13 @@ async def fetch_articles(
     if unknown:
         raise ValueError(f"Unknown source id(s): {', '.join(unknown)}")
 
+    client_timeout = aiohttp.ClientTimeout(total=timeout)
     own = session is None
     if own:
-        session = aiohttp.ClientSession(timeout=TIMEOUT)
+        session = aiohttp.ClientSession()
     try:
         jobs = [
-            _fetch_one(session, SOURCES[i], url)
+            _fetch_one(session, SOURCES[i], url, client_timeout)
             for i in ids
             for url in SOURCES[i].feeds
         ]

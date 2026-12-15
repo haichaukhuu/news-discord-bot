@@ -11,6 +11,9 @@ Notes on feed choices (checked Dec 2026):
 """
 from __future__ import annotations
 
+from dataclasses import replace
+from typing import Iterable
+
 from .models import Source
 
 
@@ -77,5 +80,31 @@ SOURCES: dict[str, Source] = {
     )
 }
 
-VIETNAM_SOURCES = [s.id for s in SOURCES.values() if s.region == "vietnam"]
-WORLD_SOURCES = [s.id for s in SOURCES.values() if s.region == "world"]
+VIETNAM_SOURCES: list[str] = []
+WORLD_SOURCES: list[str] = []
+
+
+def _reindex() -> None:
+    VIETNAM_SOURCES[:] = [s.id for s in SOURCES.values() if s.region == "vietnam"]
+    WORLD_SOURCES[:] = [s.id for s in SOURCES.values() if s.region == "world"]
+
+
+def set_sources(sources: Iterable[Source]) -> None:
+    """Replace the source registry (e.g. from config.toml) in place.
+
+    Sources sharing an id are merged into one source with several feeds.
+    """
+    merged: dict[str, Source] = {}
+    for src in sources:
+        if src.id in merged:
+            prev = merged[src.id]
+            src = replace(prev, feeds=prev.feeds + src.feeds)
+        merged[src.id] = src
+    if not merged:
+        raise ValueError("At least one source is required")
+    SOURCES.clear()
+    SOURCES.update(merged)
+    _reindex()
+
+
+_reindex()

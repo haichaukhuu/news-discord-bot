@@ -8,26 +8,36 @@ import aiohttp
 import discord
 from discord import app_commands
 
-from .config import Config
-from .news import USER_AGENT, Article, get_headlines
+from . import feeds
+from .config import Config, Feed
+from .feeds.embed import build_news_embed
+from .feeds.fetcher import USER_AGENT
 
 log = logging.getLogger(__name__)
 
 REGION_LABELS = {"vietnam": "Vietnam", "world": "World", "all": "Vietnam + World"}
 
 
-def build_embed(articles: list[Article], region: str) -> discord.Embed:
-    embed = discord.Embed(
-        title=f"Latest news: {REGION_LABELS[region]}",
-        colour=discord.Colour.dark_red() if region == "vietnam" else discord.Colour.blurple(),
-    )
-    for article in articles:
-        when = f" · <t:{int(article.published.timestamp())}:R>" if article.published else ""
-        value = f"[{article.source}]({article.link}){when}"
-        if article.summary:
-            value = f"{article.summary}\n{value}"
-        embed.add_field(name=article.title[:256], value=value[:1024], inline=False)
-    return embed
+def sources_from_config(config_feeds: tuple[Feed, ...]) -> list[feeds.Source]:
+    return [
+        feeds.Source(
+            id=f.id,
+            name=f.name,
+            feeds=(f.url,),
+            language=f.language,
+            region=f.region,
+            title_suffix=f.title_suffix,
+        )
+        for f in config_feeds
+    ]
+
+
+def source_ids_for(region: str) -> list[str]:
+    if region == "vietnam":
+        return list(feeds.VIETNAM_SOURCES)
+    if region == "world":
+        return list(feeds.WORLD_SOURCES)
+    return list(feeds.SOURCES)
 
 
 class NewsBot(discord.Client):
@@ -36,6 +46,7 @@ class NewsBot(discord.Client):
         self.config = config
         self.tree = app_commands.CommandTree(self)
         self.http_session: aiohttp.ClientSession | None = None
+        feeds.set_sources(sources_from_config(config.feeds))
         self._register_commands()
 
     def _register_commands(self) -> None:
@@ -56,17 +67,21 @@ class NewsBot(discord.Client):
         ) -> None:
             chosen = region.value if region else cfg.default_region
             await interaction.response.defer(thinking=True)
-            articles = await get_headlines(
-                cfg.feeds,
-                chosen,
-                count or cfg.default_count,
-                timeout=cfg.fetch_timeout,
-                session=self.http_session,
+            ids = source_ids_for(chosen)
+            articles = (
+                await feeds.fetch_articles(
+                    ids,
+                    limit=count or cfg.default_count,
+                    timeout=cfg.fetch_timeout,
+                    session=self.http_session,
+                )
+                if ids
+                else []
             )
             if not articles:
                 await interaction.followup.send("Couldn't fetch any headlines right now. Try again in a bit.")
                 return
-            await interaction.followup.send(embed=build_embed(articles, chosen))
+            await interaction.followup.send(embed=build_news_embed(articles, title=f"Latest news: {REGION_LABELS[chosen]}"))
 
     async def setup_hook(self) -> None:
         self.http_session = aiohttp.ClientSession(headers={"User-Agent": USER_AGENT})

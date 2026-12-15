@@ -28,7 +28,9 @@ Set `DISCORD_GUILD_ID` to your server's ID while testing so `/news` shows up ins
 
 ## Configuration
 
-`config.toml` holds the news sources and defaults. Add a source with a `[[feeds]]` block (`name`, `url`, `region` = `vietnam` or `world`). The token always comes from the `DISCORD_TOKEN` environment variable (or `.env`), never the config file.
+`config.toml` holds the news sources and defaults. Out of the box: VnExpress, Tuổi Trẻ, VietNamNet, Reuters, BBC News and AP News. Add a source with a `[[feeds]]` block (`id`, `name`, `url`, `region` = `vietnam` or `world`, optional `language` and `title_suffix`). Reuters and AP no longer publish RSS, so they come through Google News search feeds limited to their sites. The same story from several feeds (same link or same headline) is shown once, and each feed is cached for 5 minutes.
+
+The fetching code lives in `newsbot/feeds/` (`fetch_articles`, `SOURCES`, `SeenStore` for remembering what was already sent). The token always comes from the `DISCORD_TOKEN` environment variable (or `.env`), never the config file.
 
 ## Development
 

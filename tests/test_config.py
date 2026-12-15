@@ -48,3 +48,10 @@ def test_bad_region(tmp_path, monkeypatch):
 def test_repo_config_is_valid(monkeypatch):
     cfg = load_config("config.toml", require_token=False)
     assert {f.region for f in cfg.feeds} == {"vietnam", "world"}
+
+
+def test_feed_id_and_language_defaults(tmp_path, monkeypatch):
+    monkeypatch.chdir(tmp_path)
+    cfg = load_config(write(tmp_path, GOOD.replace('name = "A"', 'name = "Tuổi Trẻ"')), require_token=False)
+    assert cfg.feeds[0].id == "tuoitre"
+    assert cfg.feeds[0].language == "vi"

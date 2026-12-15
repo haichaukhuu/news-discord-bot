@@ -8,30 +8,65 @@ default_region = "all"
 # Seconds to wait for each feed before giving up on it.
 fetch_timeout = 10
 
-# Each [[feeds]] entry is an RSS/Atom feed. region must be "vietnam" or "world".
-# These sources are a starting guess: edit, add or remove to match your taste.
+# Each [[feeds]] entry is an RSS/Atom feed.
+#   id      short source id used by commands and preferences (default: from name).
+#           Entries with the same id are merged into one source.
+#   region  "vietnam" or "world"
+#   language "vi" or "en" (default: vi for vietnam, en for world)
+#   title_suffix  text to strip from headline ends (Google News adds " - Publisher")
+# Articles that appear in several feeds (same link or same headline) are shown once.
 
 [[feeds]]
+id = "vnexpress"
 name = "VnExpress"
 url = "https://vnexpress.net/rss/tin-moi-nhat.rss"
 region = "vietnam"
 
 [[feeds]]
-name = "VnExpress International"
-url = "https://e.vnexpress.net/rss/news.rss"
-region = "vietnam"
-
-[[feeds]]
+id = "tuoitre"
 name = "Tuổi Trẻ"
 url = "https://tuoitre.vn/rss/tin-moi-nhat.rss"
 region = "vietnam"
 
+# Guess: follows VietNamNet's /rss/<section>.rss pattern, not verified yet.
 [[feeds]]
-name = "BBC World"
+id = "vietnamnet"
+name = "VietNamNet"
+url = "https://vietnamnet.vn/rss/tin-moi-nhat.rss"
+region = "vietnam"
+
+# Reuters closed its public RSS; this Google News search feed covers reuters.com/world.
+[[feeds]]
+id = "reuters"
+name = "Reuters"
+url = "https://news.google.com/rss/search?q=when:24h+site:reuters.com/world&hl=en-US&gl=US&ceid=US:en"
+region = "world"
+title_suffix = " - Reuters"
+
+[[feeds]]
+id = "bbc"
+name = "BBC News"
 url = "https://feeds.bbci.co.uk/news/world/rss.xml"
 region = "world"
 
+# AP stopped apnews.com RSS in 2024; this Google News search feed covers apnews.com.
 [[feeds]]
-name = "The Guardian World"
-url = "https://www.theguardian.com/world/rss"
+id = "ap"
+name = "AP News"
+url = "https://news.google.com/rss/search?q=when:24h+site:apnews.com&hl=en-US&gl=US&ceid=US:en"
 region = "world"
+title_suffix = " - AP News"
+
+# More sources you can turn on by removing the leading "#":
+# [[feeds]]
+# id = "vnexpress-intl"
+# name = "VnExpress International"
+# url = "https://e.vnexpress.net/rss/news.rss"
+# region = "vietnam"
+# language = "en"
+#
+# [[feeds]]
+# id = "guardian"
+# name = "The Guardian World"
+# url = "https://www.theguardian.com/world/rss"
+# region = "world"

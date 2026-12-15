@@ -125,3 +125,31 @@ def test_embed_groups_by_region():
     e = build_news_embed(arts)
     assert [f.name for f in e.fields] == ["🇻🇳 Vietnam", "🌍 World"]
     assert all(len(f.value) <= 1024 for f in e.fields)
+
+
+def test_repo_config_matches_builtin_sources(monkeypatch):
+    from newsbot.bot import sources_from_config
+    from newsbot.config import load_config
+    from newsbot.feeds import sources as src_mod
+
+    cfg = load_config("config.toml", require_token=False)
+    built = {s.id: s for s in sources_from_config(cfg.feeds)}
+    assert set(built) == set(src_mod.SOURCES)
+    for sid, s in built.items():
+        assert s.feeds == src_mod.SOURCES[sid].feeds
+        assert (s.region, s.language) == (src_mod.SOURCES[sid].region, src_mod.SOURCES[sid].language)
+
+
+def test_set_sources_merges_and_reindexes():
+    from newsbot.feeds import sources as src_mod
+
+    saved = dict(src_mod.SOURCES)
+    try:
+        a = feeds.Source("x", "X", ("https://a",), "en", "world")
+        b = feeds.Source("x", "X", ("https://b",), "en", "world")
+        c = feeds.Source("y", "Y", ("https://c",), "vi", "vietnam")
+        feeds.set_sources([a, b, c])
+        assert SOURCES["x"].feeds == ("https://a", "https://b")
+        assert feeds.VIETNAM_SOURCES == ["y"] and feeds.WORLD_SOURCES == ["x"]
+    finally:
+        feeds.set_sources(saved.values())

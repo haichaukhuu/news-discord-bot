@@ -3,6 +3,8 @@
 from __future__ import annotations
 
 import os
+import re
+import unicodedata
 import tomllib
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -14,11 +16,17 @@ class ConfigError(Exception):
     """Raised when the config file or environment is invalid."""
 
 
+LANGUAGES = ("vi", "en")
+
+
 @dataclass(frozen=True)
 class Feed:
     name: str
     url: str
     region: str
+    id: str = ""
+    language: str = "en"
+    title_suffix: str | None = None
 
 
 @dataclass(frozen=True)
@@ -29,6 +37,11 @@ class Config:
     default_region: str = "all"
     fetch_timeout: float = 10.0
     feeds: tuple[Feed, ...] = field(default_factory=tuple)
+
+
+def _slug(name: str) -> str:
+    text = unicodedata.normalize("NFKD", name.casefold().replace("đ", "d"))
+    return re.sub(r"[^a-z0-9]+", "", text)
 
 
 def _load_dotenv(path: Path) -> None:
@@ -74,11 +87,21 @@ def load_config(path: str | Path | None = None, *, require_token: bool = True) -
     feeds = []
     for i, raw in enumerate(data.get("feeds", [])):
         try:
-            feed = Feed(name=raw["name"], url=raw["url"], region=raw["region"])
+            name, url, region = raw["name"], raw["url"], raw["region"]
         except KeyError as exc:
             raise ConfigError(f"feeds[{i}] is missing {exc.args[0]!r}.") from exc
+        feed = Feed(
+            name=name,
+            url=url,
+            region=region,
+            id=raw.get("id") or _slug(name),
+            language=raw.get("language", "vi" if region == "vietnam" else "en"),
+            title_suffix=raw.get("title_suffix"),
+        )
         if feed.region not in REGIONS:
             raise ConfigError(f"feeds[{i}] ({feed.name}): region must be vietnam or world.")
+        if feed.language not in LANGUAGES:
+            raise ConfigError(f"feeds[{i}] ({feed.name}): language must be vi or en.")
         feeds.append(feed)
     if not feeds:
         raise ConfigError("No [[feeds]] configured.")
