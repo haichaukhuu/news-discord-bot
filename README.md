@@ -45,3 +45,18 @@ python -m pytest
 ```
 
 Requires Python 3.11+.
+
+## Preferences and daily digest
+
+| Command | What it does |
+|---|---|
+| `/subscribe [time] [deliver_to] [channel] [language] [timezone] [max_articles]` | Turn on a daily digest by DM or in a channel. Defaults: 07:00 Vietnam time, DM, both languages, 10 articles. |
+| `/unsubscribe` | Turn the digest off (keeps your topics). |
+| `/topics show` | Show your preferences. |
+| `/topics add kind:<topic\|keyword\|source> value:<...>` | Follow a built-in topic (technology, ai, finance, business, economy, jobs, general, vietnam, world, politics, science, health, sports, entertainment, education), any keyword in Vietnamese or English, or a news source. |
+| `/topics remove` / `/topics clear` | Unfollow one item, or everything. |
+| `/topics language` | Vietnamese, English, or both. |
+| `/topics balance vietnam_percent:<0-100>` | Share of Vietnam vs world news (default 50/50). |
+| `/digest` | Preview your digest right now. |
+
+Preferences are stored in SQLite at `DATABASE_PATH` (default `data/newsbot.db`). A digest is sent once a day at your time; if the bot is offline then, it catches up within 2 hours, otherwise skips that day. New users start with the topics technology, AI, finance, business, economics, job market, education and general news, plus a starter keyword list (see `DEFAULT_KEYWORDS` in `newsbot/preferences/topics.py`). Up to 2 popular stories outside your topics can appear too: ones covered by several sources, social posts, or feed items tagged trending. Keyword matches rank first, then topic matches; "general news" fills the rest. With every topic and keyword cleared you get the latest news. Each item shows the headline, a summary, then the named source with a link. Articles come from `newsbot.feeds.fetch_articles`.
